@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision AI Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-dark: #1e293b;
+            --primary: #6366f1;
+            --accent: #38bdf8;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: var(--panel-dark);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 40px;
+        }
+        
+        .menu-item {
+            padding: 15px;
+            border-radius: 12px;
+            color: var(--text-sub);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.3s;
+            margin-bottom: 5px;
+        }
+        .menu-item:hover, .menu-item.active {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        /* MAIN CONTENT AREA */
+        .content-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* VIEW SECTIONS (Sayfalar) */
+        .view-section {
+            display: none; /* Varsayılan olarak hepsi gizli */
+            animation: fadeIn 0.4s ease;
+        }
+        .view-section.active {
+            display: block; /* Sadece aktif olan görünür */
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* DASHBOARD GRID */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+        }
+
+        /* KARTLAR */
+        .card {
+            background: var(--panel-dark);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        /* MONITOR & PREVIEW */
+        .monitor-frame {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #000;
+            border-radius: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        #preview, #webcamVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        #webcamVideo { transform: scaleX(-1); } /* Ayna görüntüsü */
+
+        /* UPLOAD TEXT */
+        .upload-placeholder {
+            text-align: center;
+            color: var(--text-sub);
+            cursor: pointer;
+            position: absolute;
+            z-index: 2;
+        }
+        .upload-placeholder:hover { color: var(--primary); }
+
+        /* BUTTONS */
+        .btn-primary {
+            background: var(--primary); color: white; border: none; width: 100%; padding: 15px;
+            border-radius: 12px; font-weight: 600; font-size: 16px; cursor: pointer; transition: 0.3s;
+        }
+        .btn-primary:hover { filter: brightness(110%); transform: translateY(-2px); }
+
+        /* TABLOLAR (RAPORLAR İÇİN) */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); color: var(--text-sub); }
+        th { color: var(--primary); font-weight: 600; }
+        
+        /* TERMINAL */
+        .terminal {
+            font-family: 'Courier New', monospace; font-size: 12px; color: #10b981;
+            background: #000; padding: 15px; border-radius: 12px; height: 120px;
+            overflow-y: auto; border: 1px solid #333;
+        }
+        .log-entry { margin-bottom: 5px; opacity: 0; animation: logFade 0.3s forwards; }
+        @keyframes logFade { to { opacity: 1; } }
+
+        /* LAZER EFEKTİ */
+        .scanner-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+            background: var(--accent); box-shadow: 0 0 15px var(--accent);
+            z-index: 5; display: none; animation: scan 2s infinite ease-in-out;
+        }
+        @keyframes scan { 0% { top: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+
+        /* AYARLAR TOGGLE */
+        .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); }
+        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--border); transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo"><i class="fa-solid fa-eye"></i> VISION OS</div>
+        <div class="menu-item active" onclick="switchView('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</div>
+        <div class="menu-item" onclick="switchView('live', this)"><i class="fa-solid fa-video"></i> Canlı İzleme</div>
+        <div class="menu-item" onclick="switchView('reports', this)"><i class="fa-solid fa-file-export"></i> Raporlar</div>
+        <div class="menu-item" onclick="switchView('settings', this)"><i class="fa-solid fa-gear"></i> Ayarlar</div>
+        
+        <div style="margin-top: auto;">
+            <div class="card" style="padding: 15px; border-color: #ef4444;">
+                <div style="font-size: 12px; color: #ef4444; margin-bottom: 5px;">SİSTEM DURUMU</div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; box-shadow: 0 0 10px #10b981;"></span>
+                    <span style="font-size: 14px; font-weight: 600;">ONLINE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+
+        <div id="view-dashboard" class="view-section active">
+            <div class="dashboard-grid">
+                <div style="display: flex; flex-direction: column; gap: 25px;">
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <div class="card-title">DOSYA ANALİZİ</div>
+                            <select id="modeSelect" style="background: var(--bg-dark); color: white; border: 1px solid var(--border); padding: 5px 15px; border-radius: 8px;">
+                                <option value="person">👥 İnsan Tespiti</option>
+                                <option value="car">🚗 Araç Tespiti</option>
+                                <option value="motorcycle">🏍️ Motosiklet</option>
+                            </select>
+                        </div>
+                        <div class="monitor-frame">
+                            <div class="scanner-line" id="scanner"></div>
+                            <img id="preview" src="">
+                            <label class="upload-placeholder" id="uploadText" onclick="document.getElementById('fileInput').click()">
+                                <i class="fa-solid fa-cloud-upload" style="font-size: 40px; margin-bottom: 10px;"></i><br>
+                                Görüntü Kaynağını Seçin<br><span style="font-size: 12px; opacity: 0.6;">(Sürükle veya Tıkla)</span>
+                                <input type="file" id="fileInput" accept="image/*" hidden>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">SİSTEM LOGLARI</div>
+                        <div class="terminal" id="terminalBox">
+                            <div class="log-entry">> VisionOS v2.0 başlatıldı...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <button class="btn-primary" id="analyzeBtn" onclick="startScan()">
+                        <i class="fa-solid fa-bolt"></i> ANALİZİ BAŞLAT
+                    </button>
+
+                    <div class="card">
+                        <div class="card-title">TESPİT SAYISI</div>
+                        <div style="font-size: 48px; font-weight: 800; color: var(--text-main);" id="countVal">0</div>
+                        <div style="font-size: 12px; color: var(--accent);" id="processTime">Beklemede...</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">DOLULUK ORANI</div>
+                        <canvas id="doughnutChart" style="max-height: 150px;"></canvas>
+                        <div style="text-align: center; margin-top: 10px; font-size: 20px; font-weight: bold;" id="capacityText">%0</div>
+                    </div>
+                    
+                    <div class="card" style="flex:1;">
+                        <div class="card-title">YOĞUNLUK GRAFİĞİ</div>
+                        <canvas id="lineChart" style="max-height: 150px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-live" class="view-section">
+            <div class="card">
+                <div class="card-title">CANLI KAMERA AKIŞI</div>
+                <div class="monitor-frame">
+                    <video id="webcamVideo" autoplay playsinline></video>
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 20px;">
+                    <button class="btn-primary" style="background: #10b981;" onclick="startCamera()"><i class="fa-solid fa-video"></i> Kamerayı Başlat</button>
+                    <button class="btn-primary" style="background: #ef4444;" onclick="stopCamera()"><i class="fa-solid fa-video-slash"></i> Durdur</button>
+                    <button class="btn-primary" onclick="captureAndAnalyze()"><i class="fa-solid fa-camera"></i> Yakala ve Analiz Et</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-reports" class="view-section">
+            <div class="card">
+                <div class="card-title">ANALİZ GEÇMİŞİ</div>
+                <div style="overflow-x: auto;">
+                    <table id="reportTable">
+                        <thead>
+                            <tr>
+                                <th>Zaman</th>
+                                <th>Mod</th>
+                                <th>Tespit Sayısı</th>
+                                <th>İşlem Süresi</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </div>
+                <button class="btn-primary" style="margin-top: 20px; width: 200px;" onclick="alert('Demo Modu: Excel bağlantısı henüz yapılmadı.')"><i class="fa-solid fa-download"></i> Tümünü İndir</button>
+            </div>
+        </div>
+
+        <div id="view-settings" class="view-section">
+            <div class="card" style="max-width: 600px;">
+                <div class="card-title">GENEL AYARLAR</div>
+                
+                <div class="setting-row">
+                    <span>Alarm Sesi</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" checked id="soundToggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <span>Otomatik Kayıt</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="setting-row">
+                    <span>Geliştirici Modu (Debug)</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="debugToggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                
+                <div style="margin-top: 30px; font-size: 12px; color: var(--text-sub);">
+                    VisionOS v2.0.1 - Build 20251120 <br>
+                    Licensed to: Cank Karaca
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+<canvas id="captureCanvas" style="display: none;"></canvas>
+<audio id="alarmSound" src="https://assets.mixkit.co/active_storage/sfx/995/995-preview.mp3"></audio>
+
+<script>
+    // --- GENEL DEĞİŞKENLER ---
+    let lineChart, doughnutChart;
+    let analysisHistory = []; // Rapor geçmişini tutar
+    const terminal = document.getElementById('terminalBox');
+    const soundToggle = document.getElementById('soundToggle');
+
+    // --- MENÜ GEÇİŞ SİSTEMİ ---
+    function switchView(viewName, element) {
+        // 1. Tüm içerikleri gizle
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        // 2. Seçilen içeriği göster
+        document.getElementById('view-' + viewName).classList.add('active');
+        
+        // 3. Menü aktifliğini güncelle
+        document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+        if(element) element.classList.add('active');
+
+        // Kamera sekmesinden çıkılırsa kamerayı kapat
+        if (viewName !== 'live') stopCamera();
+    }
+
+    // --- LOGLAMA ---
+    function log(msg) {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        div.innerText = `> ${msg}`;
+        terminal.appendChild(div);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    // --- DOSYA YÜKLEME VE ANALİZ (DASHBOARD) ---
+    const fileInput = document.getElementById('fileInput');
+    const preview = document.getElementById('preview');
+    const scanner = document.getElementById('scanner');
+
+    fileInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                document.getElementById('uploadText').style.display = 'none';
+                log(`Görüntü yüklendi: ${file.name}`);
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    async function startScan() {
+        const file = fileInput.files[0];
+        if(!file) return alert("Lütfen görüntü yükleyin!");
+        
+        // Analiz Fonksiyonunu Çağır (Kod tekrarını önlemek için aşağıda tanımlı)
+        performAnalysis(file);
+    }
+
+    // --- ANA ANALİZ FONKSİYONU ---
+    async function performAnalysis(imageFile) {
+        const btn = document.getElementById('analyzeBtn');
+        const mode = document.getElementById('modeSelect').value;
+
+        btn.disabled = true;
+        btn.innerHTML = 'TARANIYOR...';
+        scanner.style.display = 'block';
+        
+        const formData = new FormData();
+        formData.append("file", imageFile);
+        formData.append("mode", mode);
+
+        try {
+            const res = await fetch("http://127.0.0.1:8000/analyze", { method: "POST", body: formData });
+            const data = await res.json();
+
+            // Sonuçları Dashboard'a Yaz
+            if(document.getElementById('view-dashboard').classList.contains('active')) {
+                preview.src = data.annotated_image;
+                document.getElementById('countVal').innerText = data.count;
+                document.getElementById('processTime').innerText = `${data.process_time}sn`;
+                document.getElementById('capacityText').innerText = `%${data.capacity}`;
+                updateCharts(data.capacity);
+            }
+
+            // Log Ekle
+            log(`${mode.toUpperCase()} Analizi: ${data.count} tespit.`);
+
+            // Geçmişe Ekle
+            addToHistory(mode, data.count, data.process_time);
+
+            // Alarm Kontrol
+            if(data.count > 15 && soundToggle.checked) {
+                document.getElementById('alarmSound').play().catch(e=>console.log(e));
+                alert("⚠️ LİMİT AŞILDI!");
+            }
+
+        } catch(e) {
+            console.error(e);
+            log("HATA: Sunucu yanıt vermedi.");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> ANALİZİ BAŞLAT';
+            scanner.style.display = 'none';
+        }
+    }
+
+    // --- CANLI KAMERA SİSTEMİ ---
+    let stream = null;
+    const video = document.getElementById('webcamVideo');
+
+    async function startCamera() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+            log("Kamera başlatıldı.");
+        } catch (err) {
+            alert("Kamera erişim hatası! İzin verdiğinizden emin olun.");
+            console.error(err);
+        }
+    }
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            stream = null;
+            log("Kamera durduruldu.");
+        }
+    }
+
+    function captureAndAnalyze() {
+        if (!stream) return alert("Önce kamerayı başlatın!");
+        
+        const canvas = document.getElementById('captureCanvas');
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        canvas.toBlob(blob => {
+            const file = new File([blob], "webcam_snapshot.jpg", { type: "image/jpeg" });
+            
+            // Otomatik olarak Dashboard'a geç ve analiz et
+            switchView('dashboard', document.querySelectorAll('.menu-item')[0]);
+            
+            // Resmi önizlemeye koy
+            preview.src = URL.createObjectURL(blob);
+            preview.style.display = 'block';
+            document.getElementById('uploadText').style.display = 'none';
+            
+            // Analizi başlat
+            performAnalysis(file);
+        }, 'image/jpeg');
+    }
+
+    // --- RAPORLAMA ---
+    function addToHistory(mode, count, time) {
+        const now = new Date().toLocaleTimeString();
+        const row = `<tr>
+            <td>${now}</td>
+            <td>${mode.toUpperCase()}</td>
+            <td><span style="color:white; font-weight:bold;">${count}</span></td>
+            <td>${time}s</td>
+            <td><span style="color:#10b981;">Tamamlandı</span></td>
+        </tr>`;
+        document.querySelector('#reportTable tbody').insertAdjacentHTML('afterbegin', row);
+    }
+
+    // --- GRAFİKLER ---
+    function initCharts() {
+        const ctx1 = document.getElementById('doughnutChart').getContext('2d');
+        doughnutChart = new Chart(ctx1, {
+            type: 'doughnut',
+            data: { labels: ['Dolu', 'Boş'], datasets: [{ data: [0, 100], backgroundColor: ['#6366f1', '#1e293b'], borderWidth: 0 }] },
+            options: { cutout: '70%', plugins: { legend: { display: false } } }
+        });
+
+        const ctx2 = document.getElementById('lineChart').getContext('2d');
+        lineChart = new Chart(ctx2, {
+            type: 'line',
+            data: { labels: ['09:00', '10:00', '11:00', '12:00', '13:00'], datasets: [{ label: 'Yoğunluk', data: [5, 12, 8, 3, 5], borderColor: '#38bdf8', tension: 0.4 }] },
+            options: { scales: { y: { beginAtZero: true, grid: { color: '#334155' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+        });
+    }
+
+    function updateCharts(capacity) {
+        doughnutChart.data.datasets[0].data = [capacity, 100 - capacity];
+        doughnutChart.update();
+        const currentData = lineChart.data.datasets[0].data;
+        currentData.shift();
+        currentData.push(Math.floor(Math.random() * 40));
+        lineChart.update();
+    }
+
+    initCharts();
+
+</script>
+</body>
+</html>
